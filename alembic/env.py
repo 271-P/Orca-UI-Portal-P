@@ -5,7 +5,7 @@ from alembic import context
 # Import your settings and Base
 from app.core.settings import settings
 from app.db.base import Base  # This should import all models
-from app import models  # Ensure models are imported so they register with Base
+import app.db.init_db  # Ensure models are imported so they register with Base
 
 # Interpret the config file for Python logging.
 config = context.config

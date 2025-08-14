@@ -2,7 +2,6 @@ from datetime import datetime
 from sqlalchemy.orm import Mapped, mapped_column
 from sqlalchemy import String, Text
 from app.db.base import Base
-
 class Client(Base):
     __tablename__ = "clients"
 
