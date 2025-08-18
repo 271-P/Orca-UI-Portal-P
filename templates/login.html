@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html>
+<head>
+    <title>Login</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            background: #f4f4f4;
+            display: flex;
+            height: 100vh;
+            justify-content: center;
+            align-items: center;
+        }
+        .login-container {
+            background: white;
+            padding: 20px;
+            border-radius: 6px;
+            width: 300px;
+            box-shadow: 0px 2px 6px rgba(0,0,0,0.2);
+        }
+        h2 { text-align: center; }
+        input {
+            width: 100%;
+            padding: 10px;
+            margin: 8px 0;
+            border: 1px solid #ccc;
+            border-radius: 4px;
+        }
+        button {
+            width: 100%;
+            padding: 10px;
+            background: #4CAF50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        button:hover { background: #45a049; }
+        .error { color: red; text-align: center; }
+        .link-buttons {
+            margin-top: 12px;
+            display: flex;
+            justify-content: space-between;
+        }
+        .link-buttons a {
+            text-decoration: none;
+            font-size: 14px;
+            color: #007BFF;
+        }
+        .link-buttons a:hover {
+            text-decoration: underline;
+        }
+    </style>
+</head>
+<body>
+
+<div class="login-container">
+    <h2>Login</h2>
+    <form method="POST" action="/api/v1/auth/login-form">
+        <input type="text" name="username" placeholder="Email" required>
+        <input type="password" name="password" placeholder="Password" required>
+        <button type="submit">Login</button>
+    </form>
+
+    <div class="link-buttons">
+        <a href="/signup">Sign Up</a>
+        <a href="/forget">Forgot Password?</a>
+    </div>
+
+    <p class="error" id="error-msg"></p>
+</div>
+
+<script>
+    const params = new URLSearchParams(window.location.search);
+    if (params.has('error')) {
+        document.getElementById('error-msg').textContent = params.get('error');
+    }
+</script>
+
+</body>
+</html>

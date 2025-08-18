@@ -31,18 +31,34 @@ def signup(user_in: UserCreate, db: Session = Depends(get_db)):
 
     return new_user
 
-@router.post("/login", response_model=Token)
-def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
-    user = db.query(User).filter(User.email == form_data.username).first()
-    if not user or not verify_password(form_data.password, user.hashed_password):
-        raise HTTPException(status_code=400, detail="Invalid credentials")
+# @router.post("/login", response_model=Token)
+# def login(form_data: OAuth2PasswordRequestForm = Depends(), db: Session = Depends(get_db)):
+#     user = db.query(User).filter(User.email == form_data.username).first()
+#     if not user or not verify_password(form_data.password, user.hashed_password):
+#         raise HTTPException(status_code=400, detail="Invalid credentials")
+#     if not user.is_active:
+#         raise HTTPException(status_code=403, detail="Account not approved yet")
+
+#     create_log(db, user.id, "LOGIN")
+
+#     access_token = create_access_token(
+#         data={"sub": str(user.id)},  # ensure it's a string for JWT
+#         expires_delta=timedelta(minutes=60)
+#     )
+#     return {"access_token": access_token, "token_type": "bearer"}
+
+from fastapi.responses import RedirectResponse
+from fastapi import Form
+
+@router.post("/login-form")
+def login_form(username: str = Form(...), password: str = Form(...), db: Session = Depends(get_db)):
+    user = db.query(User).filter(User.email == username).first()
+    if not user or not verify_password(password, user.hashed_password):
+        return RedirectResponse(url="/login.html?error=Invalid credentials", status_code=303)
     if not user.is_active:
-        raise HTTPException(status_code=403, detail="Account not approved yet")
+        return RedirectResponse(url="/login.html?error=Account not approved yet", status_code=303)
 
     create_log(db, user.id, "LOGIN")
 
-    access_token = create_access_token(
-        data={"sub": str(user.id)},  # ensure it's a string for JWT
-        expires_delta=timedelta(minutes=60)
-    )
-    return {"access_token": access_token, "token_type": "bearer"}
+    # If valid, go to home
+    return RedirectResponse(url="/home.html", status_code=303)
