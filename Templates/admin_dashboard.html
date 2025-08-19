@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Admin Portal</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<script>
+  // Sidebar toggle
+  function toggleSidebar() {
+    document.getElementById('sidebar').classList.toggle('-ml-64');
+  }
+
+  // Card toggle
+  function toggleCard(id) {
+    document.getElementById(id).classList.toggle('hidden');
+  }
+
+  // Upload Popup
+  function toggleUploadPopup() {
+    document.getElementById('uploadPopup').classList.toggle('hidden');
+  }
+
+  async function uploadFile() {
+    const file = document.getElementById('fileInput').files[0];
+    if (!file) return alert('Select a file first');
+    const formData = new FormData();
+    formData.append('file', file);
+    try {
+      const response = await fetch('/upload', { method: 'POST', body: formData });
+      const result = await response.json();
+      alert(result.message);
+      fetchDashboard(); // Refresh dashboard after upload
+    } catch (err) {
+      alert('Upload failed: ' + err);
+    }
+  }
+
+  async function approveUser(userId) {
+    try {
+      const res = await fetch(`/approve-user/${userId}`, { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      fetchDashboard();
+    } catch (err) {
+      alert('Approve failed: ' + err);
+    }
+  }
+
+  async function rejectUser(userId) {
+    try {
+      const res = await fetch(`/reject-user/${userId}`, { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      fetchDashboard();
+    } catch (err) {
+      alert('Reject failed: ' + err);
+    }
+  }
+
+  async function removeRecruiter(userId) {
+    try {
+      const res = await fetch(`/remove_recruiter/${userId}`, { method: 'POST' });
+      const data = await res.json();
+      alert(data.message);
+      fetchDashboard();
+    } catch (err) {
+      alert('Remove failed: ' + err);
+    }
+  }
+
+  // Fetch dashboard data
+  async function fetchDashboard() {
+    try {
+      const res = await fetch('/api/dashboard');
+      const data = await res.json();
+
+      document.getElementById('totalRecruiters').innerText = data.totalRecruiters;
+      document.getElementById('activeRecruiters').innerText = data.activeRecruiters;
+      document.getElementById('pendingApprovals').innerText = data.pendingApprovals;
+      document.getElementById('totalUploads').innerText = data.totalUploads;
+
+      const pendingBody = document.getElementById('pendingTableBody');
+      pendingBody.innerHTML = '';
+      data.pendingUsers.forEach(u => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2">${u.name}</td>
+          <td class="px-4 py-2 space-x-2">
+            <button onclick="approveUser(${u.id})" class="bg-green-500 text-white px-2 py-1 rounded">Approve</button>
+            <button onclick="rejectUser(${u.id})" class="bg-red-500 text-white px-2 py-1 rounded">Reject</button>
+          </td>`;
+        pendingBody.appendChild(tr);
+      });
+
+      const recruitersBody = document.getElementById('recruitersTableBody');
+      recruitersBody.innerHTML = '';
+      data.activeRecruitersList.forEach(r => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2">${r.name}</td>
+          <td class="px-4 py-2">
+            <button onclick="removeRecruiter(${r.id})" class="bg-red-500 text-white px-2 py-1 rounded">Remove</button>
+          </td>
+          <td class="px-4 py-2">${r.status}</td>`;
+        recruitersBody.appendChild(tr);
+      });
+
+      const activityBody = document.getElementById('activityTableBody');
+      activityBody.innerHTML = '';
+      data.userLogs.forEach(log => {
+        const tr = document.createElement('tr');
+        tr.innerHTML = `
+          <td class="px-4 py-2">${log.user}</td>
+          <td class="px-4 py-2">${log.login}</td>
+          <td class="px-4 py-2">${log.logout}</td>
+          <td class="px-4 py-2">${log.status}</td>`;
+        activityBody.appendChild(tr);
+      });
+
+    } catch (err) {
+      console.error(err);
+    }
+  }
+
+  window.onload = fetchDashboard;
+</script>
+</head>
+<body class="bg-gray-100 flex">
+
+<!-- Sidebar -->
+<div id="sidebar" class="w-64 bg-white h-screen shadow-md flex flex-col transition-all duration-300">
+  <div class="p-6 text-xl font-bold border-b">Admin Portal</div>
+  <nav class="flex-1 mt-6 space-y-1">
+    <a href="#" class="block py-3 px-6 hover:bg-gray-200 rounded">Dashboard</a>
+    <a href="#" class="block py-3 px-6 hover:bg-gray-200 rounded">Clients</a>
+    <a href="#" class="block py-3 px-6 hover:bg-gray-200 rounded">Vendors</a>
+    <a href="#" class="block py-3 px-6 hover:bg-gray-200 rounded">Hiring Pipeline</a>
+    <a href="#" class="block py-3 px-6 hover:bg-gray-200 rounded">Job Roles</a>
+  </nav>
+</div>
+
+<!-- Main Content -->
+<div class="flex-1 flex flex-col">
+
+  <!-- Top Bar -->
+  <div class="flex justify-between items-center bg-white p-4 shadow-md">
+    <button onclick="toggleSidebar()" class="text-gray-700 font-bold">☰</button>
+  </div>
+
+  <!-- Upload Section -->
+  <div class="p-6 flex justify-end">
+    <div class="relative">
+      <button onclick="toggleUploadPopup()" class="bg-blue-500 text-white px-4 py-2 rounded shadow hover:bg-blue-600 transition">Upload Data</button>
+      <div id="uploadPopup" class="hidden absolute right-0 mt-2 p-4 bg-white rounded shadow w-64">
+        <input type="file" id="fileInput" class="mb-2 w-full"/>
+        <button onclick="uploadFile()" class="bg-blue-500 text-white px-3 py-1 rounded hover:bg-blue-600 w-full transition">Upload File</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Metrics -->
+  <div class="p-6 grid grid-cols-1 md:grid-cols-4 gap-4">
+    <div class="bg-white rounded shadow p-4 text-center">
+      <h3 class="text-gray-500">Total Recruiters</h3>
+      <p id="totalRecruiters" class="text-2xl font-bold">0</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 text-center">
+      <h3 class="text-gray-500">Active Recruiters</h3>
+      <p id="activeRecruiters" class="text-2xl font-bold">0</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 text-center">
+      <h3 class="text-gray-500">Pending Approvals</h3>
+      <p id="pendingApprovals" class="text-2xl font-bold">0</p>
+    </div>
+    <div class="bg-white rounded shadow p-4 text-center">
+      <h3 class="text-gray-500">Total Uploads</h3>
+      <p id="totalUploads" class="text-2xl font-bold">0</p>
+    </div>
+  </div>
+
+  <!-- Cards Section -->
+  <div class="p-6 grid grid-cols-1 gap-6">
+
+    <!-- Pending Approvals -->
+    <div class="bg-white rounded shadow p-4">
+      <div class="flex justify-between items-center cursor-pointer" onclick="toggleCard('pendingCard')">
+        <h2 class="text-lg font-semibold">Pending Approvals</h2>
+        <span>▼</span>
+      </div>
+      <div id="pendingCard" class="mt-4 hidden overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">User</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Action</th>
+            </tr>
+          </thead>
+          <tbody id="pendingTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Active Recruiters -->
+    <div class="bg-white rounded shadow p-4">
+      <div class="flex justify-between items-center cursor-pointer" onclick="toggleCard('recruitersCard')">
+        <h2 class="text-lg font-semibold">Active Recruiters</h2>
+        <span>▼</span>
+      </div>
+      <div id="recruitersCard" class="mt-4 hidden overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Name</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Action</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Status</th>
+            </tr>
+          </thead>
+          <tbody id="recruitersTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Activity Log -->
+    <div class="bg-white rounded shadow p-4">
+      <div class="flex justify-between items-center cursor-pointer" onclick="toggleCard('activityCard')">
+        <h2 class="text-lg font-semibold">Recruiter Activity Log</h2>
+        <span>▼</span>
+      </div>
+      <div id="activityCard" class="mt-4 hidden overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200">
+          <thead class="bg-gray-50">
+            <tr>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">User</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Login</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Logout</th>
+              <th class="px-4 py-2 text-left text-sm font-medium text-gray-700">Status</th>
+            </tr>
+          </thead>
+          <tbody id="activityTableBody"></tbody>
+        </table>
+      </div>
+    </div>
+
+  </div>
+</div>
+</body>
+</html>

@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Teetli - Login</title>
+<script src="https://cdn.tailwindcss.com"></script>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+<script>
+  tailwind.config = {
+    darkMode: 'class',
+    theme: {
+      extend: {
+        colors: {
+          teetli: {
+            dark: '#0f172a',
+            primary: '#3b82f6',
+            secondary: '#8b5cf6',
+            gradient: 'linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%)',
+          }
+        },
+        fontFamily: {
+          sans: ['Inter', 'sans-serif'],
+        },
+      }
+    }
+  }
+</script>
+
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+  body { font-family: 'Inter', sans-serif; }
+  .gradient-text {
+    background: linear-gradient(90deg, #06b6d4 0%, #3b82f6 100%);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+  .gradient-bg { background: linear-gradient(90deg, #3b82f6 0%, #8b5cf6 100%); }
+</style>
+</head>
+<body class="bg-teetli-dark text-gray-200 min-h-screen">
+
+<!-- Main content (login form) -->
+<div class="container mx-auto px-4 sm:px-6 py-6 md:py-8">
+  <!-- Header -->
+  <header class="flex justify-between items-center mb-8 md:mb-12">
+    <div class="flex items-center">
+      <div class="w-8 h-8 rounded-full gradient-bg flex items-center justify-center mr-2">
+        <i class="fas fa-bolt text-white"></i>
+      </div>
+      <span class="text-xl font-bold">Teetli</span>
+    </div>
+  </header>
+
+  <!-- Login Form -->
+  <main class="max-w-md mx-auto">
+    <div class="text-center mb-8">
+      <h1 class="text-3xl sm:text-4xl font-bold mb-2">Welcome <span class="gradient-text">back</span></h1>
+      <p class="text-gray-400">Login to continue your journey with Teetli</p>
+    </div>
+
+    <div class="bg-slate-800 rounded-xl p-6 sm:p-8">
+      <form id="loginForm">
+        <div class="mb-6">
+          <label for="loginEmail" class="block text-sm font-medium mb-2">Email Address</label>
+          <input type="email" id="loginEmail" name="username" class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-teetli-primary" placeholder="you@example.com" required>
+        </div>
+
+        <div class="mb-6">
+          <label for="loginPassword" class="block text-sm font-medium mb-2">Password</label>
+          <div class="relative">
+            <input type="password" id="loginPassword" name="password" class="w-full px-4 py-3 bg-slate-700 border border-slate-600 rounded-lg focus:outline-none focus:ring-2 focus:ring-teetli-primary" required>
+            <button type="button" id="toggleLoginPassword" class="absolute right-3 top-3 text-gray-400 hover:text-gray-200">
+              <i class="far fa-eye"></i>
+            </button>
+          </div>
+          <div class="flex justify-end mt-2">
+            <a href="forgot_password.html" class="text-sm text-teetli-primary hover:underline">Forgot password?</a>
+          </div>
+        </div>
+
+        <!-- Error message container -->
+        <div id="loginError" class="text-red-500 text-sm mb-4 hidden"></div>
+
+        <button type="submit" class="w-full py-3 px-4 gradient-bg hover:opacity-90 text-white font-medium rounded-lg transition">Login</button>
+
+        <p class="mt-6 text-center text-sm text-gray-400">Don't have an account? <a href="signup.html" class="text-teetli-primary hover:underline">Sign up</a></p>
+      </form>
+    </div>
+  </main>
+</div>
+
+<script>
+  // Password visibility toggle
+  const loginPasswordInput = document.getElementById('loginPassword');
+  const toggleLoginPassword = document.getElementById('toggleLoginPassword');
+  toggleLoginPassword.addEventListener('click', function() {
+    const type = loginPasswordInput.getAttribute('type') === 'password' ? 'text' : 'password';
+    loginPasswordInput.setAttribute('type', type);
+    this.innerHTML = type === 'password' ? '<i class="far fa-eye"></i>' : '<i class="far fa-eye-slash"></i>';
+  });
+
+  // Login form submission
+  const loginForm = document.getElementById('loginForm');
+  const loginError = document.getElementById('loginError');
+
+  loginForm.addEventListener('submit', async function(e) {
+    e.preventDefault();
+    loginError.classList.add('hidden'); // hide previous errors
+
+    const username = document.getElementById('loginEmail').value;
+    const password = document.getElementById('loginPassword').value;
+
+    const formData = new FormData();
+    formData.append('username', username);
+    formData.append('password', password);
+
+    try {
+      const response = await fetch('/login-form', {
+        method: 'POST',
+        body: formData,
+        redirect: 'manual'
+      });
+
+      if (response.status === 303 || response.status === 302) {
+        // RedirectResponse from FastAPI
+        window.location.href = response.headers.get('location');
+      } else {
+        // Show error nicely in the form
+        const text = await response.text();
+        loginError.textContent = text;
+        loginError.classList.remove('hidden');
+      }
+    } catch (err) {
+      loginError.textContent = "Login request failed. Try again.";
+      loginError.classList.remove('hidden');
+    }
+  });
+
+  // ------------------ POPUP FOR SIGNUP SUCCESS / ERROR ------------------
+  const urlParams = new URLSearchParams(window.location.search);
+
+  // Signup success popup
+  if (urlParams.get("signup") === "success") {
+      alert("Signup successful! Awaiting admin approval.");
+  }
+
+  // Error popup
+  if (urlParams.get("error")) {
+      alert(urlParams.get("error"));
+  }
+</script>
+
+</body>
+</html>
